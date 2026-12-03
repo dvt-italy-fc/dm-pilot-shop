@@ -1,0 +1,26 @@
+# The pilot's release workflow (Deploy Management SPEC §9): DM's reusable workflow from the
+# installation's templates repository. Manual only during the pilot ("Run workflow"), so no job
+# waits in the queue while the home runner is off. Repository variables (Settings > Secrets and
+# variables > Actions > Variables): DM_URL = the console's address as the runner reaches it;
+# DM_RUNNER = the label of the self-hosted runner (default self-hosted).
+name: release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    uses: dvt-italy-fc/dm-ci/.github/workflows/dm-release.yml@v1.0.0
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    with:
+      dm_url: ${{ vars.DM_URL }}
+      image: ghcr.io/dvt-italy-fc/dm-pilot-shop
+      test_command: npm test
+      runner: ${{ vars.DM_RUNNER || 'self-hosted' }}
+      release_runner: ${{ vars.DM_RUNNER || 'self-hosted' }}

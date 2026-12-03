@@ -1,0 +1,11 @@
+{
+  "name": "dm-pilot-shop",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pg": "8.23.1"
+  },
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,45 @@
+# Deploy Management pilot application: a small web API (items in PostgreSQL) with a migration,
+# a smoke credential and a setting PILOT_READY that makes an update fail at Final check.
+apiVersion: score.dev/v1b1
+metadata:
+  name: shop
+  x-deploy:
+    template: { name: single-instance-stateful, version: '1.0' }
+    health: { live: /healthz, ready: /readyz }
+    migrate: { command: [node, /app/start.mjs, migrate] }
+    capabilities: []
+    secrets: [SMOKE_TOKEN]
+    smoke_credential: { secret: SMOKE_TOKEN }
+    egress: []
+    settings:
+      type: object
+      properties:
+        PILOT_READY: { type: string, enum: ['yes', 'no'], default: 'yes' }
+    smoke:
+      - {
+          name: list-items,
+          method: GET,
+          path: /api/items,
+          headers: { Authorization: 'Bearer ${smoke.credential}' },
+          expect_status: 200,
+        }
+      - {
+          name: create-item,
+          method: POST,
+          path: /api/items,
+          headers: { Authorization: 'Bearer ${smoke.credential}' },
+          body: { title: 'dm-smoke' },
+          expect_status: 201,
+          on_deploy: true,
+        }
+containers:
+  app:
+    image: .
+    variables:
+      PORT: '8080'
+      DATABASE_URL: ${resources.db.url}
+service:
+  ports:
+    http: { port: 443, targetPort: 8080 }
+resources:
+  db: { type: postgres, params: { version: '16', extensions: [citext, pgcrypto] } }
